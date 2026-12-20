@@ -69,10 +69,10 @@ class RokuController(private val ip: String) : TvController {
 }
 
 class SamsungController(ip: String) : TvController {
-    private val link: WsLink = WsLink(
+    private val link: WsLink by lazy { WsLink(
         "ws://$ip:8001/api/v2/channels/samsung.remote.control?name=VW5pdmVyc2FsUmVtb3Rl",
         onMsg = { _, text -> if (text.contains("ms.channel.connect")) link.markReady() }
-    )
+    ) }
     override fun send(key: Key) {
         val k = when (key) {
             Key.POWER -> "KEY_POWER"; Key.UP -> "KEY_UP"; Key.DOWN -> "KEY_DOWN"; Key.LEFT -> "KEY_LEFT"
@@ -92,7 +92,7 @@ class LgController(ip: String, private val prefs: android.content.SharedPreferen
     private val pending = ConcurrentLinkedQueue<Key>()
     @Volatile private var registered = false
 
-    private val main: WsLink = WsLink(
+    private val main: WsLink by lazy { WsLink(
         "ws://$ip:3000",
         onOpenCb = { ws -> ws.send(registerMsg()) },
         onMsg = { ws, text ->
@@ -117,7 +117,7 @@ class LgController(ip: String, private val prefs: android.content.SharedPreferen
             }
             if (j.optString("type") == "registered") main.markReady()
         }
-    )
+    ) }
 
     private fun registerMsg(): String {
         val payload = JSONObject().put("pairingType", "PROMPT").put("manifest", JSONObject()
