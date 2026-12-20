@@ -15,9 +15,11 @@ enum class Key(val label: String) {
     MUTE("Mute"), CH_UP("Ch +"), CH_DOWN("Ch −")
 }
 
-enum class Brand(val label: String, val needsIp: Boolean = true) {
-    ROKU("Roku / TCL Roku"), SAMSUNG("Samsung (Wi-Fi)"), LG("LG webOS"),
-    SONY("Sony Bravia"), IR_SAMSUNG("Samsung (IR)", false), IR_LG("LG (IR)", false)
+enum class Brand(val label: String, val needsIp: Boolean = true, val customIr: Boolean = false) {
+    ROKU("Roku / TCL Roku TV"), SAMSUNG("Samsung (Wi-Fi)"), LG("LG webOS"),
+    SONY("Sony Bravia"), IR_SAMSUNG("Samsung (IR)", false), IR_LG("LG (IR)", false),
+    IR_TCL("TCL (IR)", false, true), IR_STARSAT("Starsat (IR)", false, true),
+    IR_CUSTOM("Other IR device", false, true)
 }
 
 interface TvController { fun send(key: Key); fun close() {} }
@@ -206,4 +208,32 @@ class IrController(ctx: Context, private val samsung: Boolean) : TvController {
         p += 560
         ir?.transmit(38000, p.toIntArray())
     }
+}
+
+/** IR remote whose codes you find and save yourself (NEC protocol). Used for TCL, Starsat, any other device. */
+class CustomIrController(ctx: Context, private val prefs: android.content.SharedPreferences, private val id: String) : TvController {
+    private val ir = ctx.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
+    val available get() = ir?.hasIrEmitter() == true
+
+    var address: Int
+        get() = prefs.getInt("ir_${id}_addr", 0)
+        set(v) { prefs.edit().putInt("ir_${id}_addr", v and 0xFFFF).apply() }
+
+    fun saved(key: Key): Int? =
+        if (prefs.contains("ir_${id}_${key.name}")) prefs.getInt("ir_${id}_${key.name}", 0) else null
+
+    fun save(key: Key, cmd: Int) { prefs.edit().putInt("ir_${id}_${key.name}", cmd and 0xFF).apply() }
+
+    fun transmit(addr: Int, cmd: Int) {
+        val c = cmd and 0xFF
+        val bytes = if (addr > 0xFF) listOf(addr and 0xFF, (addr shr 8) and 0xFF, c, c.inv() and 0xFF)
+                    else listOf(addr, addr.inv() and 0xFF, c, c.inv() and 0xFF)
+        val p = ArrayList<Int>()
+        p += 9000; p += 4500
+        for (b in bytes) for (i in 0..7) { p += 560; p += if ((b shr i) and 1 == 1) 1690 else 560 }
+        p += 560
+        ir?.transmit(38000, p.toIntArray())
+    }
+
+    override fun send(key: Key) { saved(key)?.let { transmit(address, it) } }
 }

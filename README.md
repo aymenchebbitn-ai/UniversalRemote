@@ -17,3 +17,7 @@ Per brand:
 3. Open the Actions tab > "Build APK" > wait ~3 minutes.
 4. Open the finished run, download "UniversalRemote-APK", unzip it, and send app-debug.apk to your phone.
 5. On the phone, allow "install unknown apps" and open the file.
+
+## IR devices without built-in codes (TCL IR, Starsat, others)
+Choose "TCL (IR)", "Starsat (IR)" or "Other IR device", pick a button, and tap Next until the device reacts, then Save. Repeat for each button.
+Needs a phone with an IR blaster. TCL Roku TVs work over Wi-Fi with the Roku option.
