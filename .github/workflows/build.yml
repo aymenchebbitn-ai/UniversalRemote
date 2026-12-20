@@ -20,7 +20,7 @@ jobs:
           gradle assembleDebug --console=plain > build.log 2>&1
           code=$?
           if [ $code -ne 0 ]; then
-            grep -E "^e: |error:|What went wrong|Could not|Unresolved|not found|> " build.log | head -12 | cut -c1-280 | while IFS= read -r l; do echo "::error::$l"; done
+            grep -v "^> Task.*\(UP-TO-DATE\|NO-SOURCE\)$" build.log | grep -E -A2 "^e: |FAILED|What went wrong|error:" | grep -v "^> Task :app:[a-zA-Z]*$" | head -14 | cut -c1-280 | while IFS= read -r l; do echo "::error::$l"; done
           fi
           exit $code
       - uses: actions/upload-artifact@v4
