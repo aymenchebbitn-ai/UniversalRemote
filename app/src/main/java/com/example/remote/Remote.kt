@@ -69,7 +69,7 @@ class RokuController(private val ip: String) : TvController {
 }
 
 class SamsungController(ip: String) : TvController {
-    private val link = WsLink(
+    private val link: WsLink = WsLink(
         "ws://$ip:8001/api/v2/channels/samsung.remote.control?name=VW5pdmVyc2FsUmVtb3Rl",
         onMsg = { _, text -> if (text.contains("ms.channel.connect")) link.markReady() }
     )
